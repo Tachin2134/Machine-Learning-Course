@@ -16,23 +16,23 @@
 
 ## Project Structure
 
+## Project Structure
+
 ```text
 ML-02-Clustering/
-├── .vscode/
-│   └── settings.json          # ตั้งค่าสภาพแวดล้อมการทำงานใน VS Code
+├── figures/                   # รูปกราฟผลลัพธ์ทั้งหมด (8 รูป)
 ├── heartbeat-dataset/         # โฟลเดอร์สำหรับวางไฟล์ CSV จาก Kaggle
 │   └── README.md              # คำแนะนำแหล่งดาวน์โหลดชุดข้อมูล
-├── figures/                   # รูปกราฟผลลัพธ์ทั้งหมด (8 รูป)
 ├── results/                   # ผลลัพธ์ตัวเลขและตาราง (.json / .csv)
-├── load_data.py               # โหลดข้อมูล MIT-BIH หรือ PTB
-├── preprocess.py              # ทำความสะอาดข้อมูล, Scaling และ PCA
-├── k_mean.py                  # อัลกอริทึม K-Means (NumPy จากศูนย์ + scikit-learn)
 ├── evaluation.py              # คำนวณตัวชี้วัดทั้งภายในและภายนอก
-├── tune_kmean.py              # ทดลองปรับค่า K ตั้งแต่ 2 ถึง 10
-├── plot_result.py             # สร้างกราฟผลลัพธ์ทั้ง 8 รูป
 ├── k_cluster_run.py           # ไฟล์หลักสำหรับรันการทดลองทั้งหมด
+├── k_mean.py                  # อัลกอริทึม K-Means (NumPy จากศูนย์ + scikit-learn)
+├── load_data.py               # โหลดข้อมูล MIT-BIH หรือ PTB
+├── plot_result.py             # สร้างกราฟผลลัพธ์ทั้ง 8 รูป
+├── preprocess.py              # ทำความสะอาดข้อมูล, Scaling และ PCA
+├── README.md                  # เอกสารอธิบายโปรเจกต์และสรุปผลการทดลอง
 ├── requirements.txt           # รายการไลบรารีที่ต้องติดตั้ง
-└── README.md                  # เอกสารอธิบายโปรเจกต์และสรุปผลการทดลอง
+└── tune_kmean.py              # ทดลองปรับค่า K ตั้งแต่ 2 ถึง 10
 ```
 
 ### Clustering Performance
