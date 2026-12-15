@@ -125,6 +125,7 @@ ML-02-Clustering/
   <img src="https://img.shields.io/badge/Matplotlib-11557C?style=for-the-badge" alt="Matplotlib">
   <img src="https://img.shields.io/badge/Seaborn-4C72B0?style=for-the-badge" alt="Seaborn">
 </p>
+
 ## Installation on Windows
 
 ### 1. Set Up
