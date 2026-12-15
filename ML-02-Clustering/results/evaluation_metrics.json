@@ -6,5 +6,9 @@
     "calinski_harabasz_index": 4502.64865517588,
     "adjusted_rand_index": 0.09585311272468011,
     "normalized_mutual_info": 0.07424930780052025,
-    "purity": 0.8276082587246483
+    "purity": 0.8276082587246483,
+    "accuracy": 0.8276082587246483,
+    "precision": 0.6849354299092444,
+    "recall": 0.8276082587246483,
+    "f1_score": 0.7495429358446977
 }
