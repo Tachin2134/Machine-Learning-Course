@@ -1,151 +1,170 @@
-# ML-02-Clustering: การจัดกลุ่มสัญญาณคลื่นไฟฟ้าหัวใจ (ECG Heartbeat) ด้วย K-Means Clustering
+# ML-02-Clustering
 
-โปรเจกต์ศึกษาหลักการทำงานของอัลกอริทึม **K-Means Clustering** (Unsupervised Learning) สำหรับจัดกลุ่มสัญญาณไฟฟ้าหัวใจ (Electrocardiogram: ECG) เพื่อวิเคราะห์พฤติกรรมและความผิดปกติของจังหวะการเต้นหัวใจ โดยใช้ชุดข้อมูล **ECG Heartbeat Categorization Dataset** จาก Kaggle
+โปรเจกต์จัดกลุ่มข้อมูลสัญญาณคลื่นไฟฟ้าหัวใจ (Electrocardiogram: ECG) ด้วยอัลกอริทึม **K-Means Clustering** เพื่อศึกษาการจัดกลุ่มรูปแบบการเต้นของหัวใจจากข้อมูลอนุกรมเวลา 187 มิติ พร้อมการปรับแต่งค่าพารามิเตอร์และการประเมินประสิทธิภาพของแบบจำลอง
 
----
+### Dataset and Experiment Setup
 
-## 1. ข้อมูลนำเข้า (Input Data)
+| Setting | Value |
+| :--- | :--- |
+| **Dataset** | ECG Heartbeat Categorization Dataset (MIT-BIH Arrhythmia — `mitbih_test.csv`) |
+| **Samples / Features** | 21,892 samples / 187 features (125 Hz ECG waveform) |
+| **Classes (Ground Truth)** | 5 classes (`0: N`, `1: S`, `2: V`, `3: F`, `4: Q`) |
+| **Data Cleaning** | Remove rows containing `NaN` or `Infinity` (`clean_data`) |
+| **Feature Scaling** | `StandardScaler` (Zero mean, Unit variance) |
+| **Dimensionality Reduction** | PCA (2 Components สำหรับแสดงผลการกระจายตัว 2 มิติ) |
+| **Clustering Model** | K-Means (`init="k-means++"`, `random_state=42`, default `k=5`) |
 
-ชุดข้อมูลที่ใช้คือ [Kaggle: ECG Heartbeat Categorization Dataset (`shayanfazeli/heartbeat`)](https://www.kaggle.com/datasets/shayanfazeli/heartbeat) ซึ่งผ่านการตัดแบ่งสัญญาณเป็นจังหวะการเต้นหัวใจทีละ 1 Beat ที่ความถี่สุ่ม **125 Hz**
+## Project Structure
 
-- **ชุดข้อมูลที่ใช้ทดลอง:** MIT-BIH Arrhythmia (`mitbih_test.csv`) จำนวน **21,892 ตัวอย่าง**
-- **คุณลักษณะ (Features):** **187 คอลัมน์** (คอลัมน์ที่ `0–186`) แทนค่าแอมพลิจูดของคลื่นไฟฟ้าหัวใจตลอด 1 รอบการเต้น
-- **คลาสอ้างอิง (Ground-Truth Labels สำหรับประเมินผล):** คอลัมน์ที่ `187` แบ่งเป็น **5 คลาส** ได้แก่:
-  - `0` — **N** (Normal beat: จังหวะปกติ)
-  - `1` — **S** (Supraventricular premature beat)
-  - `2` — **V** (Premature ventricular contraction)
-  - `3` — **F** (Fusion of ventricular and normal beat)
-  - `4` — **Q** (Unclassified beat)
-
-> **หมายเหตุ:** เนื่องจากไฟล์ `.csv` มีขนาดใหญ่เกิน 100 MB จึงไม่ได้อัปโหลดไฟล์ข้อมูลดิบขึ้นบน Repository นี้ ผู้ใช้สามารถดาวน์โหลดจากลิงก์ Kaggle ด้านบนแล้วนำไปวางไว้ในโฟลเดอร์ `heartbeat-dataset/`
-
----
-
-## 2. ผังงานการทำงาน (Workflow Flowchart)
-
-```mermaid
-flowchart TD
-    A([เริ่มต้น]) --> B[โหลดข้อมูล ECG จาก heartbeat-dataset/mitbih_test.csv]
-    B --> C[ทำความสะอาดข้อมูล: ตรวจสอบและลบค่า NaN / Inf]
-    C --> D[ปรับมาตราส่วนข้อมูลด้วย StandardScaler]
-    D --> E[ลดมิติด้วย PCA 2 มิติ สำหรับวาดกราฟแสดงผล]
-    D --> F[จูนหาค่า K ที่เหมาะสม: K = 2 ถึง 10]
-    F --> G[ฝึกแบบจำลอง K-Means ด้วย K = 5 และทำนายกลุ่ม]
-    G --> H[ประเมินประสิทธิภาพ: Silhouette, DBI, CH, ARI, NMI, Purity, Accuracy, Precision, Recall, F1]
-    H --> I[บันทึกตารางผลลัพธ์ลง results/ และกราฟ 8 รูปลง figures/]
-    I --> J([สิ้นสุด])
+```text
+ML-02-Clustering/
+├── .vscode/
+│   └── settings.json          # ตั้งค่าสภาพแวดล้อมการทำงานใน VS Code
+├── heartbeat-dataset/         # โฟลเดอร์สำหรับวางไฟล์ CSV จาก Kaggle
+│   └── README.md              # คำแนะนำแหล่งดาวน์โหลดชุดข้อมูล
+├── figures/                   # รูปกราฟผลลัพธ์ทั้งหมด (8 รูป)
+├── results/                   # ผลลัพธ์ตัวเลขและตาราง (.json / .csv)
+├── load_data.py               # โหลดข้อมูล MIT-BIH หรือ PTB
+├── preprocess.py              # ทำความสะอาดข้อมูล, Scaling และ PCA
+├── k_mean.py                  # อัลกอริทึม K-Means (NumPy จากศูนย์ + scikit-learn)
+├── evaluation.py              # คำนวณตัวชี้วัดทั้งภายในและภายนอก
+├── tune_kmean.py              # ทดลองปรับค่า K ตั้งแต่ 2 ถึง 10
+├── plot_result.py             # สร้างกราฟผลลัพธ์ทั้ง 8 รูป
+├── k_cluster_run.py           # ไฟล์หลักสำหรับรันการทดลองทั้งหมด
+├── requirements.txt           # รายการไลบรารีที่ต้องติดตั้ง
+└── README.md                  # เอกสารอธิบายโปรเจกต์และสรุปผลการทดลอง
 ```
 
----
+### Clustering Performance
 
-## 3. ขั้นตอนการเตรียมข้อมูลและกระบวนการเรียนรู้
+ผลการประเมินประสิทธิภาพของแบบจำลอง K-Means ที่ `K = 5` (เทียบกับจำนวนคลาสจริงของ MIT-BIH):
 
-1. **การเตรียมข้อมูล (`load_data.py`, `preprocess.py`):**
-   - อ่านไฟล์ CSV แบบไม่มี Header แยกคุณลักษณะ 187 มิติ (`X`) และฉลากอ้างอิง (`y`)
-   - ตรวจสอบความสมบูรณ์ของข้อมูลด้วย `clean_data()` เพื่อตัดแถวที่มีค่า `NaN` หรือ `Infinity` ออก
-   - ปรับมาตราส่วนข้อมูลด้วย `StandardScaler` เพื่อให้ทุกจุดเวลาของคลื่นหัวใจมีค่าเฉลี่ย 0 และส่วนเบี่ยงเบนมาตรฐาน 1 (ป้องกันปัญหาความแตกต่างของสเกลส่งผลต่อการคำนวณระยะทาง Euclidean)
-   - สร้างข้อมูลลดมิติด้วย **PCA (2 Components)** สำหรับการแสดงผลแบบ 2 มิติ
-2. **การเรียนรู้และปรับแต่งค่า K (`k_mean.py`, `tune_kmean.py`):**
-   - รองรับทั้ง **K-Means ที่เขียนจากศูนย์ด้วย NumPy (`KMeansScratch`)** และ **`scikit-learn KMeans`** โดยใช้การสุ่มจุดศูนย์กลางเริ่มต้นแบบ `k-means++`
-   - ทดลองปรับจำนวนกลุ่ม `K` ตั้งแต่ `2` ถึง `10` เพื่อดูแนวโน้มของค่า **Inertia (Elbow Method)**, **Silhouette Score** และ **Davies-Bouldin Index**
-3. **การประเมินผล (`evaluation.py`):**
-   - **ตัวชี้วัดแบบไม่มีเฉลย (Internal Metrics):** Inertia, Silhouette Score, Davies-Bouldin Index (DBI), Calinski-Harabasz Index (CH)
-   - **ตัวชี้วัดเทียบกับคลาสจริง (External Metrics):** Adjusted Rand Index (ARI), Normalized Mutual Information (NMI), Purity รวมถึงจับคู่กลุ่มกับคลาสหลักเพื่อคำนวณ Accuracy, Precision, Recall และ F1-score
+| Metric | Value |
+| :--- | ---: |
+| **Inertia (WCSS)** | 2,245,776.72 |
+| **Silhouette Score** | 0.1681 |
+| **Davies-Bouldin Index (DBI)** | 1.7563 |
+| **Calinski-Harabasz Index** | 4,502.65 |
+| **Adjusted Rand Index (ARI)** | 0.0959 |
+| **Normalized Mutual Information (NMI)** | 0.0742 |
+| **Purity** | **0.8276** |
+| **Accuracy** | **0.8276** |
+| **Precision (Weighted)** | 0.6849 |
+| **Recall (Weighted)** | **0.8276** |
+| **F1-score (Weighted)** | 0.7495 |
 
----
+**Summary:** ที่ `K = 5` แบบจำลองได้ค่า Purity และ Accuracy อยู่ที่ 82.76% แต่ค่า ARI (0.0959) และ Silhouette Score (0.1681) ค่อนข้างต่ำ เนื่องจากข้อมูล MIT-BIH มีความไม่สมดุลของจำนวนตัวอย่างสูง (คลาสปกติ `N` มีสัดส่วน ~82.8%) และลักษณะคลื่นหัวใจ 187 มิติมีการซ้อนทับกันของรูปคลื่นผิดจังหวะบางกลุ่ม
 
-## 4. ผลการทดลองและผลลัพธ์ที่คาดว่าจะได้รับ
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="figures/2_clusters_pca_2d.png" alt="PCA 2D Clusters" style="max-width: 100%;"></td>
+    <td align="center" width="50%"><img src="figures/3_cluster_centroids_ecg.png" alt="ECG Centroids" style="max-width: 100%;"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>PCA 2D Cluster Visualization</b><br>เปรียบเทียบกลุ่มที่ K-Means จัดกับคลาสจริงบนระนาบ 2 มิติ</td>
+    <td align="center"><b>Mean ECG Waveform per Cluster</b><br>รูปคลื่นหัวใจเฉลี่ยของแต่ละกลุ่มที่ K-Means แยกได้</td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="figures/4_cluster_class_heatmap.png" alt="Cluster vs Class Heatmap" style="max-width: 100%;"></td>
+    <td align="center" width="50%"><img src="figures/5_cluster_sizes.png" alt="Cluster Sizes" style="max-width: 100%;"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Cluster vs. True Class Heatmap</b><br>ตารางความสัมพันธ์ระหว่างกลุ่มที่ทำนายกับคลาสจริง</td>
+    <td align="center"><b>Sample Distribution per Cluster</b><br>จำนวนตัวอย่างคลื่นหัวใจในแต่ละกลุ่ม</td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="figures/6_ecg_waveform_grid.png" alt="ECG Waveform Grid" style="max-width: 100%;"></td>
+    <td align="center" width="50%"><img src="figures/8_silhouette_per_cluster.png" alt="Silhouette per Cluster" style="max-width: 100%;"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>ECG Waveform ± SD Grid</b><br>ค่าเฉลี่ยและส่วนเบี่ยงเบนมาตรฐานของคลื่นหัวใจแยกตามกลุ่ม</td>
+    <td align="center"><b>Silhouette Distribution</b><br>การกระจายค่า Silhouette Coefficient ของแต่ละกลุ่ม</td>
+  </tr>
+</table>
 
-### 4.1 ผลการจูนค่า `K` ตั้งแต่ 2 ถึง 10 (`results/tuning_results.csv`)
+<hr>
+
+### Fine-Tuning K-Means Parameters
+
+ผลการทดลองปรับค่า `K` ตั้งแต่ `2` ถึง `10` เพื่อหาจำนวนกลุ่มที่เหมาะสมที่สุด:
 
 | K | Inertia (WCSS) | Silhouette Score | Davies-Bouldin Index |
-| :---: | :---: | :---: | :---: |
-| 2 | 3,126,443.48 | **0.3617** | 1.5876 |
-| 3 | 2,640,749.19 | 0.2588 | **1.4925** |
+| :---: | ---: | ---: | ---: |
+| **2** | 3,126,443.48 | **0.3617** | 1.5876 |
+| **3** | 2,640,749.19 | 0.2588 | **1.4925** |
 | 4 | 2,389,519.98 | 0.1723 | 1.7198 |
-| **5** | **2,245,776.72** | **0.1681** | **1.7563** |
+| 5 | 2,245,776.72 | 0.1681 | 1.7563 |
 | 6 | 2,098,237.45 | 0.1719 | 1.6656 |
 | 7 | 1,984,301.96 | 0.1739 | 1.6017 |
 | 8 | 1,911,275.97 | 0.1442 | 1.7062 |
 | 9 | 1,835,842.24 | 0.1468 | 1.7987 |
-| 10 | 1,775,739.13 | 0.1458 | 1.7836 |
+| 10 | **1,775,739.13** | 0.1458 | 1.7836 |
 
-### 4.2 ผลการประเมินแบบจำลองที่ `K = 5` (`results/evaluation_metrics.json`)
+**Conclusion:** ค่า Inertia ลดลงต่อเนื่องเมื่อ `K` เพิ่มขึ้นโดยเริ่มหักศอกช่วง `K = 3–5` ขณะที่ `K = 2` ให้ค่า Silhouette สูงสุด (0.3617) และ `K = 3` ให้ค่า Davies-Bouldin ต่ำที่สุด (1.4925) แสดงให้เห็นว่าในเชิงระยะทาง Euclidean คลื่นหัวใจสามารถแยกเป็นกลุ่มหลักๆ ได้ชัดกว่าการแบ่งละเอียด 5 กลุ่ม
 
-| ตัวชี้วัด (Metric) | ค่าที่ได้ | ความหมาย |
-| :--- | :---: | :--- |
-| **Inertia (WCSS)** | `2,245,776.72` | ผลรวมกำลังสองระยะห่างภายในกลุ่ม |
-| **Silhouette Score** | `0.1681` | ความแยกชัดของกลุ่ม (-1 ถึง 1; ยิ่งสูงยิ่งดี) |
-| **Davies-Bouldin Index** | `1.7563` | อัตราส่วนระยะห่างภายในต่อระหว่างกลุ่ม (ยิ่งต่ำยิ่งดี) |
-| **Calinski-Harabasz Index** | `4,502.65` | ความหนาแน่นและการแยกตัวของกลุ่ม (ยิ่งสูงยิ่งดี) |
-| **Adjusted Rand Index (ARI)** | `0.0959` | ความสอดคล้องกับการแบ่งคลาสจริง |
-| **Normalized Mutual Info (NMI)** | `0.0742` | ปริมาณข้อมูลร่วมระหว่างกลุ่มกับคลาสจริง |
-| **Purity** | `0.8276` | ความบริสุทธิ์ของการจัดกลุ่ม (82.76%) |
-| **Accuracy** | `0.8276` | ความถูกต้องหลังจับคู่กลุ่มกับคลาสหลัก (82.76%) |
-| **Precision (Weighted)** | `0.6849` | ความแม่นยำถ่วงน้ำหนักตามขนาดคลาส |
-| **Recall (Weighted)** | `0.8276` | ความครบถ้วนถ่วงน้ำหนักตามขนาดคลาส |
-| **F1-score (Weighted)** | `0.7495` | ค่าเฉลี่ยฮาร์มอนิกของ Precision และ Recall |
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="figures/1_tuning_curves.png" alt="Elbow and Silhouette" style="max-width: 100%;"></td>
+    <td align="center" width="50%"><img src="figures/7_dbi_calinski_curves.png" alt="DBI and Calinski Curves" style="max-width: 100%;"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Elbow Method & Silhouette vs. K</b><br>แนวโน้มค่า Inertia และ Silhouette เมื่อเปลี่ยนค่า K = 2..10</td>
+    <td align="center"><b>Davies-Bouldin & Calinski-Harabasz vs. K</b><br>เปรียบเทียบความคมชัดและความหนาแน่นของกลุ่มในแต่ละค่า K</td>
+  </tr>
+</table>
 
-### 4.3 แผนภาพผลการทดลอง (`figures/`)
+<hr>
 
-| 1. Elbow & Silhouette Curve | 2. การกระจายกลุ่มบน PCA 2D |
-| :---: | :---: |
-| [figures/1_tuning_curves.png] | [figures/2_clusters_pca_2d.png] |
+## Tech Stack
 
-| 3. รูปคลื่นหัวใจเฉลี่ยแต่ละกลุ่ม | 4. Heatmap เทียบกลุ่มกับคลาสจริง |
-| :---: | :---: |
-| [figures/3_cluster_centroids_ecg.png] | [figures/4_cluster_class_heatmap.png] |
+[https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white]
+[https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white]
+[https://img.shields.io/badge/pandas-150458?style=for-the-badge&logo=pandas&logoColor=white]
+[https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white]
+[https://img.shields.io/badge/Matplotlib-11557C?style=for-the-badge]
+[https://img.shields.io/badge/Seaborn-4C72B0?style=for-the-badge]
 
-| 5. จำนวนตัวอย่างในแต่ละกลุ่ม | 6. รูปคลื่นเฉลี่ย ± SD แยกตามกลุ่ม |
-| :---: | :---: |
-| [figures/5_cluster_sizes.png] | [figures/6_ecg_waveform_grid.png] |
+## Installation on Windows
 
-| 7. Davies-Bouldin & Calinski-Harabasz | 8. Silhouette รายกลุ่ม |
-| :---: | :---: |
-| [figures/7_dbi_calinski_curves.png] | [figures/8_silhouette_per_cluster.png] |
+### 1. Set Up
 
----
-
-## 5. วิเคราะห์และอภิปรายผลการทดลอง
-
-1. **ประสิทธิภาพของแบบจำลอง:**
-   - จากการจูนค่า `K` พบว่าที่ `K = 2` ได้ค่า Silhouette สูงที่สุด (`0.3617`) และที่ `K = 3` ได้ค่า Davies-Bouldin ต่ำที่สุด (`1.4925`) แสดงให้เห็นว่าในเชิงระยะทางแบบ Euclidean คลื่นหัวใจถูกแยกออกเป็นกลุ่มหยาบๆ (เช่น ปกติ vs ผิดปกติ) ได้ชัดเจนกว่าการแบ่งละเอียด 5 กลุ่ม
-   - ที่ `K = 5` ค่า **Purity และ Accuracy สูงถึง 82.76%** แต่ค่า **ARI (`0.0959`) และ NMI (`0.0742`) ค่อนข้างต่ำ** เนื่องจากชุดข้อมูล MIT-BIH มีความไม่สมดุลของคลาสสูง (Class Imbalance) โดยคลาส `N` (Normal) มีสัดส่วนประมาณ ~82.8% ของข้อมูลทั้งหมด ทำให้ K-Means จัดกลุ่มใหญ่ให้ตรงกับคลาสปกติได้ดี แต่ยังแยกคลาสส่วนน้อย (`S`, `V`, `F`, `Q`) ออกจากกันได้ไม่ชัดเจนนัก
-2. **ข้อจำกัดของวิธี K-Means:**
-   - ต้องกำหนดจำนวนกลุ่ม (`K`) ล่วงหน้า และจุดศูนย์กลางเริ่มต้นมีผลต่อผลลัพธ์
-   - ใช้ระยะทางแบบ Euclidean ซึ่งสมมติให้กลุ่มข้อมูลมีลักษณะเป็นทรงกลม (Spherical) และมีขนาดใกล้เคียงกัน จึงไม่เหมาะนักกับข้อมูลอนุกรมเวลา 187 มิติที่มีการเหลื่อมเฟสของคลื่นหัวใจและความไม่สมดุลของจำนวนตัวอย่าง
-   - ไวต่อค่าผิดปกติ (Outliers) และจำเป็นต้องทำ Feature Scaling ก่อนเสมอ
-3. **แนวทางการประยุกต์ใช้งานและพัฒนาต่อ:**
-   - **การใช้งานจริง:** ใช้จัดกลุ่มรูปแบบคลื่นหัวใจเบื้องต้นเพื่อช่วยแพทย์คัดกรองสัญญาณที่ผิดปกติออกจากสัญญาณปกติ (Anomaly / Pattern Discovery) ก่อนนำไปติดฉลากข้อมูล
-   - **การพัฒนาต่อ:** สามารถลองลดมิติด้วย PCA/Autoencoder ก่อนจัดกลุ่ม, ใช้ระยะทางแบบ Dynamic Time Warping (DTW) สำหรับข้อมูลสัญญาณเวลา, หรือเปรียบเทียบกับอัลกอริทึมอื่น เช่น Gaussian Mixture Model (GMM) และ DBSCAN
-
----
-
-## 6. โครงสร้างโปรเจกต์และวิธีใช้งาน
-
-```text
-ML-02-Clustering/
-├── .vscode/settings.json
-├── heartbeat-dataset/     # วางไฟล์ CSV จาก Kaggle ที่นี่
-├── figures/               # กราฟผลลัพธ์ 8 รูป (.png)
-├── results/               # ผลลัพธ์ตัวเลขและตาราง (.json / .csv)
-├── load_data.py           # โหลดข้อมูล MIT-BIH หรือ PTB
-├── preprocess.py          # ทำความสะอาดข้อมูล, Scaling และ PCA
-├── k_mean.py              # K-Means (NumPy จากศูนย์ + scikit-learn)
-├── evaluation.py          # คำนวณ Metrics ทั้งภายในและภายนอก
-├── tune_kmean.py          # ทดลองจูนค่า K (2–10)
-├── plot_result.py         # วาดกราฟทั้ง 8 รูป
-├── k_cluster_run.py       # ไฟล์หลักสำหรับรันทั้งหมด
-└── requirements.txt
+```powershell
+git clone [https://github.com/Tachin2134/Machine-Learning-Course.git](https://github.com/Tachin2134/Machine-Learning-Course.git)
+cd Machine-Learning-Course\ML-02-Clustering
 ```
 
-### การติดตั้งและรันโปรแกรม
-```bash
-pip install -r requirements.txt
+### 2. Install
 
+```powershell
+python -m pip install -r requirements.txt
+```
+
+### 3. Dataset
+
+ดาวน์โหลดชุดข้อมูลจาก [Kaggle: ECG Heartbeat Categorization Dataset](https://www.kaggle.com/datasets/shayanfazeli/heartbeat) แล้วแตกไฟล์ `.csv` ไปวางไว้ในโฟลเดอร์:
+
+```text
+ML-02-Clustering\heartbeat-dataset\
+```
+
+### 4. Run
+
+```powershell
 # รันด้วยค่าเริ่มต้น (MIT-BIH test set, K=5, พร้อมจูน K=2..10 และสร้างกราฟ 8 รูป)
 python k_cluster_run.py
 
 # รันโดยใช้ K-Means ที่เขียนเองด้วย NumPy
 python k_cluster_run.py --dataset mitbih --k 5 --use-scratch
 ```
+
+## Summary
+
+จากการทดลองจัดกลุ่มสัญญาณคลื่นไฟฟ้าหัวใจด้วย K-Means พบว่าสามารถจัดกลุ่มรูปแบบคลื่นหัวใจหลักได้สอดคล้องกับคลาสปกติในระดับสูง (Purity/Accuracy 82.76% ที่ `K = 5`) และสามารถใช้ค่า `K = 2–3` เพื่อแยกความแตกต่างของสัญญาณเบื้องต้นได้ชัดเจนที่สุดตามค่า Silhouette และ Davies-Bouldin Index ข้อจำกัดหลักของ K-Means คือต้องกำหนดค่า `K` ล่วงหน้า ไวต่อข้อมูลที่ไม่สมดุล และใช้ระยะทาง Euclidean ซึ่งสมมติให้กลุ่มมีรูปทรงกลม จึงเหมาะสำหรับใช้คัดกรองรูปแบบผิดปกติเบื้องต้นก่อนนำไปต่อยอดด้วยเทคนิคเฉพาะทางสำหรับอนุกรมเวลา เช่น Dynamic Time Warping (DTW) หรือโมเดล Deep Learning
+
+## References
+
+[1] Shayan Fazeli, *ECG Heartbeat Categorization Dataset*, Kaggle, https://www.kaggle.com/datasets/shayanfazeli/heartbeat
+
+[2] M. Kachuee, S. Fazeli, and M. Sarrafzadeh, *ECG Heartbeat Classification: A Deep Transferable Representation*, IEEE International Conference on Healthcare Informatics (ICHI), 2018.
+
+[3] Scikit-learn Developers, *Clustering — K-Means and Cluster Evaluation Metrics*, https://scikit-learn.org/stable/modules/clustering.html
