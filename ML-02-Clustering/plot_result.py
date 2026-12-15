@@ -5,13 +5,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from sklearn.metrics import silhouette_samples
 
 
 def plot_tuning_curves(
     tuning_df: pd.DataFrame,
     figures_dir: str = "figures",
 ) -> Path:
-    """Plot Elbow (Inertia) and Silhouette Score vs. K."""
+    """1. Plot Elbow (Inertia) and Silhouette Score vs. K."""
     out_dir = Path(figures_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -30,7 +31,7 @@ def plot_tuning_curves(
     axes[1].grid(True, linestyle="--", alpha=0.5)
 
     plt.tight_layout()
-    out_path = out_dir / "tuning_curves.png"
+    out_path = out_dir / "1_tuning_curves.png"
     plt.savefig(out_path, dpi=150)
     plt.close(fig)
     return out_path
@@ -45,7 +46,7 @@ def plot_pca_clusters(
     max_points: int = 5000,
     random_state: int = 42,
 ) -> Path:
-    """Plot 2D PCA scatter of predicted clusters vs. ground-truth classes."""
+    """2. Plot 2D PCA scatter of predicted clusters vs. ground-truth classes."""
     out_dir = Path(figures_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -84,7 +85,7 @@ def plot_pca_clusters(
     axes[1].legend(title="Class", loc="best", fontsize=8)
 
     plt.tight_layout()
-    out_path = out_dir / "clusters_pca_2d.png"
+    out_path = out_dir / "2_clusters_pca_2d.png"
     plt.savefig(out_path, dpi=150)
     plt.close(fig)
     return out_path
@@ -95,7 +96,7 @@ def plot_ecg_centroids(
     labels_pred: np.ndarray,
     figures_dir: str = "figures",
 ) -> Path:
-    """Plot mean ECG heartbeat waveform for each cluster in original signal space."""
+    """3. Plot mean ECG heartbeat waveform for each cluster in one figure."""
     out_dir = Path(figures_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -114,7 +115,7 @@ def plot_ecg_centroids(
     ax.grid(True, linestyle="--", alpha=0.4)
 
     plt.tight_layout()
-    out_path = out_dir / "cluster_centroids_ecg.png"
+    out_path = out_dir / "3_cluster_centroids_ecg.png"
     plt.savefig(out_path, dpi=150)
     plt.close(fig)
     return out_path
@@ -126,7 +127,7 @@ def plot_cluster_class_heatmap(
     class_names: Dict[int, str],
     figures_dir: str = "figures",
 ) -> Path:
-    """Plot cross-tabulation heatmap between predicted clusters and true classes."""
+    """4. Plot cross-tabulation heatmap between predicted clusters and true classes."""
     out_dir = Path(figures_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -140,7 +141,148 @@ def plot_cluster_class_heatmap(
     ax.set_title("Predicted Cluster vs. True Heartbeat Class")
 
     plt.tight_layout()
-    out_path = out_dir / "cluster_class_heatmap.png"
+    out_path = out_dir / "4_cluster_class_heatmap.png"
+    plt.savefig(out_path, dpi=150)
+    plt.close(fig)
+    return out_path
+
+
+def plot_cluster_sizes(
+    labels_pred: np.ndarray,
+    figures_dir: str = "figures",
+) -> Path:
+    """5. Plot bar chart of sample counts per cluster."""
+    out_dir = Path(figures_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    unique_clusters, counts = np.unique(labels_pred, return_counts=True)
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    bars = ax.bar([f"Cluster {c}" for c in unique_clusters], counts, color="#4c72b0")
+    ax.bar_label(bars, fmt="%d", padding=3)
+    ax.set_title("Number of Samples per Cluster")
+    ax.set_ylabel("Sample Count")
+    ax.grid(axis="y", linestyle="--", alpha=0.4)
+
+    plt.tight_layout()
+    out_path = out_dir / "5_cluster_sizes.png"
+    plt.savefig(out_path, dpi=150)
+    plt.close(fig)
+    return out_path
+
+
+def plot_ecg_waveform_grid(
+    X_raw: np.ndarray,
+    labels_pred: np.ndarray,
+    figures_dir: str = "figures",
+) -> Path:
+    """6. Plot separate subplots of mean +/- std ECG waveform for each cluster."""
+    out_dir = Path(figures_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    unique_clusters = np.sort(np.unique(labels_pred))
+    n_clusters = len(unique_clusters)
+    cols = min(3, n_clusters)
+    rows = int(np.ceil(n_clusters / cols))
+
+    fig, axes = plt.subplots(rows, cols, figsize=(4.5 * cols, 3.5 * rows), squeeze=False)
+    for idx, cluster_id in enumerate(unique_clusters):
+        r, c = divmod(idx, cols)
+        ax = axes[r][c]
+        members = X_raw[labels_pred == cluster_id]
+        mean_w = members.mean(axis=0)
+        std_w = members.std(axis=0)
+        x_axis = np.arange(len(mean_w))
+
+        ax.plot(x_axis, mean_w, color="#1f77b4", linewidth=1.8)
+        ax.fill_between(x_axis, mean_w - std_w, mean_w + std_w, color="#1f77b4", alpha=0.2)
+        ax.set_title(f"Cluster {cluster_id} (n={len(members)})")
+        ax.set_xlabel("Time Step")
+        ax.set_ylabel("Amplitude")
+        ax.grid(True, linestyle="--", alpha=0.3)
+
+    for idx in range(n_clusters, rows * cols):
+        r, c = divmod(idx, cols)
+        axes[r][c].axis("off")
+
+    plt.tight_layout()
+    out_path = out_dir / "6_ecg_waveform_grid.png"
+    plt.savefig(out_path, dpi=150)
+    plt.close(fig)
+    return out_path
+
+
+def plot_dbi_calinski_curves(
+    tuning_df: pd.DataFrame,
+    figures_dir: str = "figures",
+) -> Path:
+    """7. Plot Davies-Bouldin Index and Calinski-Harabasz Index vs. K."""
+    out_dir = Path(figures_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
+
+    axes[0].plot(tuning_df["k"], tuning_df["davies_bouldin_index"], marker="o", linewidth=2, color="#d62728")
+    axes[0].set_title("Davies-Bouldin Index vs. K (Lower is Better)")
+    axes[0].set_xlabel("Number of Clusters (K)")
+    axes[0].set_ylabel("Davies-Bouldin Index")
+    axes[0].grid(True, linestyle="--", alpha=0.5)
+
+    axes[1].plot(tuning_df["k"], tuning_df["calinski_harabasz_index"], marker="^", linewidth=2, color="#9467bd")
+    axes[1].set_title("Calinski-Harabasz Index vs. K (Higher is Better)")
+    axes[1].set_xlabel("Number of Clusters (K)")
+    axes[1].set_ylabel("Calinski-Harabasz Index")
+    axes[1].grid(True, linestyle="--", alpha=0.5)
+
+    plt.tight_layout()
+    out_path = out_dir / "7_dbi_calinski_curves.png"
+    plt.savefig(out_path, dpi=150)
+    plt.close(fig)
+    return out_path
+
+
+def plot_silhouette_per_cluster(
+    X_processed: np.ndarray,
+    labels_pred: np.ndarray,
+    figures_dir: str = "figures",
+    max_points: int = 5000,
+    random_state: int = 42,
+) -> Path:
+    """8. Plot silhouette coefficient distribution for each cluster."""
+    out_dir = Path(figures_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    if len(X_processed) > max_points:
+        rng = np.random.default_rng(random_state)
+        idx = rng.choice(len(X_processed), size=max_points, replace=False)
+        X_sub = X_processed[idx]
+        labels_sub = labels_pred[idx]
+    else:
+        X_sub, labels_sub = X_processed, labels_pred
+
+    sample_vals = silhouette_samples(X_sub, labels_sub)
+    avg_score = float(sample_vals.mean())
+
+    fig, ax = plt.subplots(figsize=(9, 5))
+    y_lower = 10
+    unique_clusters = np.sort(np.unique(labels_sub))
+
+    for cluster_id in unique_clusters:
+        ith_vals = np.sort(sample_vals[labels_sub == cluster_id])
+        size_i = len(ith_vals)
+        y_upper = y_lower + size_i
+        ax.fill_betweenx(np.arange(y_lower, y_upper), 0, ith_vals, alpha=0.75)
+        ax.text(-0.05, y_lower + 0.5 * size_i, f"C{cluster_id}")
+        y_lower = y_upper + 10
+
+    ax.axvline(x=avg_score, color="red", linestyle="--", label=f"Mean = {avg_score:.3f}")
+    ax.set_title("Silhouette Plot per Cluster")
+    ax.set_xlabel("Silhouette Coefficient")
+    ax.set_ylabel("Cluster")
+    ax.set_yticks([])
+    ax.legend(loc="best")
+
+    plt.tight_layout()
+    out_path = out_dir / "8_silhouette_per_cluster.png"
     plt.savefig(out_path, dpi=150)
     plt.close(fig)
     return out_path
