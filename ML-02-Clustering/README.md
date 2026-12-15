@@ -16,8 +16,6 @@
 
 ## Project Structure
 
-## Project Structure
-
 ```text
 ML-02-Clustering/
 ├── figures/                   # รูปกราฟผลลัพธ์ทั้งหมด (8 รูป)
