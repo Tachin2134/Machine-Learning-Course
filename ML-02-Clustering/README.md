@@ -128,29 +128,14 @@ ML-02-Clustering/
 
 ## Installation on Windows
 
-### 1. Set Up
-
-```powershell
-git clone [https://github.com/Tachin2134/Machine-Learning-Course.git](https://github.com/Tachin2134/Machine-Learning-Course.git)
-cd Machine-Learning-Course\ML-02-Clustering
-```
-
-### 2. Install
-
+1. ติดตั้งไลบรารีที่จำเป็น:
 ```powershell
 python -m pip install -r requirements.txt
 ```
 
-### 3. Dataset
+2. ดาวน์โหลดชุดข้อมูลจาก [Kaggle: ECG Heartbeat Categorization Dataset](https://www.kaggle.com/datasets/shayanfazeli/heartbeat) แล้วแตกไฟล์ `.csv` ไปวางไว้ในโฟลเดอร์ `ML-02-Clustering\heartbeat-dataset\`
 
-ดาวน์โหลดชุดข้อมูลจาก [Kaggle: ECG Heartbeat Categorization Dataset](https://www.kaggle.com/datasets/shayanfazeli/heartbeat) แล้วแตกไฟล์ `.csv` ไปวางไว้ในโฟลเดอร์:
-
-```text
-ML-02-Clustering\heartbeat-dataset\
-```
-
-### 4. Run
-
+3. รันโปรแกรม:
 ```powershell
 # รันด้วยค่าเริ่มต้น (MIT-BIH test set, K=5, พร้อมจูน K=2..10 และสร้างกราฟ 8 รูป)
 python k_cluster_run.py
@@ -158,7 +143,6 @@ python k_cluster_run.py
 # รันโดยใช้ K-Means ที่เขียนเองด้วย NumPy
 python k_cluster_run.py --dataset mitbih --k 5 --use-scratch
 ```
-
 ## Summary
 
 จากการทดลองจัดกลุ่มสัญญาณคลื่นไฟฟ้าหัวใจด้วย K-Means พบว่าสามารถจัดกลุ่มรูปแบบคลื่นหัวใจหลักได้สอดคล้องกับคลาสปกติในระดับสูง (Purity/Accuracy 82.76% ที่ `K = 5`) และสามารถใช้ค่า `K = 2–3` เพื่อแยกความแตกต่างของสัญญาณเบื้องต้นได้ชัดเจนที่สุดตามค่า Silhouette และ Davies-Bouldin Index ข้อจำกัดหลักของ K-Means คือต้องกำหนดค่า `K` ล่วงหน้า ไวต่อข้อมูลที่ไม่สมดุล และใช้ระยะทาง Euclidean ซึ่งสมมติให้กลุ่มมีรูปทรงกลม จึงเหมาะสำหรับใช้คัดกรองรูปแบบผิดปกติเบื้องต้นก่อนนำไปต่อยอดด้วยเทคนิคเฉพาะทางสำหรับอนุกรมเวลา เช่น Dynamic Time Warping (DTW) หรือโมเดล Deep Learning
