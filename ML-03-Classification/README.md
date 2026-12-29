@@ -1,61 +1,89 @@
 # ML-03-Classification — ECG Heartbeat (Decision Tree)
 
-การจำแนกสัญญาณคลื่นไฟฟ้าหัวใจ (ECG) ด้วยอัลกอริทึม **Decision Tree Classifier** (Supervised Learning) เพื่อแยกประเภทจังหวะการเต้นของหัวใจจากข้อมูลอนุกรมเวลา 187 จุด พร้อมการปรับแต่งค่า `max_depth` และการประเมินประสิทธิภาพ
+การจำแนกสัญญาณคลื่นไฟฟ้าหัวใจ (ECG) ด้วย **Decision Tree Classifier** (Supervised Learning) เพื่อแยกประเภทจังหวะการเต้นของหัวใจจากข้อมูลอนุกรมเวลา 187 จุด พร้อมปรับค่า `max_depth` และประเมินประสิทธิภาพ
+
+> **ผลลัพธ์บน MIT-BIH (5 คลาส):** Accuracy **95.45%** · Macro F1 **0.8056**
+
+<p>
+  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white" alt="NumPy">
+  <img src="https://img.shields.io/badge/pandas-150458?style=for-the-badge&logo=pandas&logoColor=white" alt="pandas">
+  <img src="https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white" alt="scikit-learn">
+  <img src="https://img.shields.io/badge/Matplotlib-11557C?style=for-the-badge" alt="Matplotlib">
+  <img src="https://img.shields.io/badge/Seaborn-4C72B0?style=for-the-badge" alt="Seaborn">
+</p>
+
+**สารบัญ:** [ข้อมูล](#dataset) · [วิธีรัน](#run) · [ผลการทดลอง](#results) · [สรุป](#summary) · [โครงสร้างโปรเจกต์](#structure) · [อ้างอิง](#refs)
 
 ---
+
+<a id="dataset"></a>
 
 ## ข้อมูลที่ใช้ทดลอง
 
-- **ลิงก์ดาวน์โหลด:** [Kaggle — ECG Heartbeat Categorization Dataset](https://www.kaggle.com/datasets/shayanfazeli/heartbeat)
-- **ไฟล์ที่ต้องใช้:** `mitbih_train.csv` และ `mitbih_test.csv`
-- **ตำแหน่งวางไฟล์:** `ML-03-Classification/heartbeat-dataset/`
+| รายการ | รายละเอียด |
+| :--- | :--- |
+| **ชุดข้อมูล** | [ECG Heartbeat Categorization Dataset (Kaggle)](https://www.kaggle.com/datasets/shayanfazeli/heartbeat) |
+| **ไฟล์ที่ต้องใช้** | `mitbih_train.csv` และ `mitbih_test.csv` |
+| **ตำแหน่งวางไฟล์** | `ML-03-Classification/heartbeat-dataset/` |
 
 ---
 
-## โครงสร้างโปรเจกต์
+<a id="run"></a>
 
-```text
-ML-03-Classification/
-├── figures/                   # กราฟผลลัพธ์ (6 รูป)
-├── heartbeat-dataset/         # โฟลเดอร์สำหรับวางไฟล์ CSV
-│   └── README.md              # คำแนะนำลิงก์ดาวน์โหลดชุดข้อมูล
-├── results/                   # ผลลัพธ์ตัวเลขและรูปตาราง (.csv / .json / .png)
-├── load_data.py               # โหลดข้อมูล MIT-BIH (รองรับ PTB)
-├── preprocess.py              # ลบค่า NaN / Inf และตัวเลือก Scaling
-├── decision_tree_model.py     # สร้างและจูนค่า max_depth ของ Decision Tree
-├── evaluation.py              # คำนวณ Metrics และ Confusion Matrix
-├── plot_result.py             # สร้างกราฟ 6 รูป และแปลงผลลัพธ์เป็นรูปตาราง PNG
-├── train_run.py               # ไฟล์หลักสำหรับรันการทดลองทั้งหมด
-├── requirements.txt           # รายการไลบรารีที่จำเป็น
-└── README.md                  # เอกสารสรุปโปรเจกต์
+## วิธีติดตั้งและรัน (Windows)
+
+1. ติดตั้งไลบรารี
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+2. ดาวน์โหลดชุดข้อมูล แล้ววางไฟล์ตามตำแหน่งในหัวข้อ [ข้อมูลที่ใช้ทดลอง](#dataset)
+
+3. รันโปรแกรม
+
+```powershell
+# ค่าเริ่มต้น: MIT-BIH พร้อมจูน max_depth อัตโนมัติ
+python train_run.py
+
+# ตัวเลือกเสริม: PTB (2 คลาส: Normal / Abnormal)
+python train_run.py --dataset ptb
 ```
 
 ---
 
+<a id="results"></a>
+
 ## ผลการทดลอง
 
-### 1. ประสิทธิภาพแบบจำลอง (`criterion="gini"`, `max_depth=None`, `class_weight="balanced"`)
+ผลในส่วนนี้มาจากชุดข้อมูล MIT-BIH
 
-| ตัวชี้วัด | ค่าที่ได้ |
-| :--- | ---: |
-| **Accuracy** | **0.9545** |
-| **Precision (Weighted)** | 0.9543 |
-| **Recall (Weighted)** | **0.9545** |
-| **F1-score (Weighted)** | 0.9544 |
-| **Precision (Macro)** | 0.8074 |
-| **Recall (Macro)** | 0.8040 |
-| **F1-score (Macro)** | **0.8056** |
+### 1. ผลการประเมินแบบจำลอง
 
-<table>
-  <tr>
-    <td align="center" width="50%"><img src="results/evaluation_metrics.png" alt="Evaluation Metrics" style="max-width: 100%;"></td>
-    <td align="center" width="50%"><img src="results/classification_report.png" alt="Classification Report" style="max-width: 100%;"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>สรุปคะแนนรวมของแบบจำลอง</sub></td>
-    <td align="center"><sub>คะแนนแยกตามคลาส (N, S, V, F, Q)</sub></td>
-  </tr>
-</table>
+**การตั้งค่าหลัก**
+
+| พารามิเตอร์ | ค่า | ความหมาย |
+| :--- | :--- | :--- |
+| `criterion` | `"gini"` | เกณฑ์ในการแบ่งข้อมูล |
+| `max_depth` | `None` | ไม่จำกัดความลึกของต้นไม้ |
+| `class_weight` | `"balanced"` | ปรับสมดุลน้ำหนักแต่ละคลาส |
+
+**Accuracy: 0.9545**
+
+| แบบเฉลี่ย | Precision | Recall | F1-score |
+| :--- | ---: | ---: | ---: |
+| Weighted | 0.9543 | 0.9545 | 0.9544 |
+| Macro | 0.8074 | 0.8040 | 0.8056 |
+
+**คะแนนแยกตามคลาส (N, S, V, F, Q)**
+
+<p align="center">
+  <img src="results/classification_report.png" alt="Classification Report" width="80%">
+</p>
+<p align="center">
+  <img src="figures/6_per_class_metrics.png" alt="Per-Class Metrics" width="80%">
+</p>
 
 ### 2. การปรับแต่งค่า `max_depth`
 
@@ -69,80 +97,85 @@ ML-03-Classification/
 | 30 | 0.9906 | 0.9482 | 0.7954 |
 | **None** | **1.0000** | **0.9545** | **0.8056** |
 
-<table>
-  <tr>
-    <td align="center"><img src="figures/2_tuning_depth_curve.png" alt="Tuning Depth Curve" style="max-width: 85%;"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>กราฟเปรียบเทียบ Accuracy และ F1 ตามค่า max_depth</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="figures/2_tuning_depth_curve.png" alt="Tuning Depth Curve" width="80%">
+</p>
 
 ### 3. แผนภาพวิเคราะห์ผล
 
-<table>
-  <tr>
-    <td align="center" width="50%"><img src="figures/1_class_distribution.png" alt="Class Distribution" style="max-width: 100%;"></td>
-    <td align="center" width="50%"><img src="figures/3_confusion_matrix.png" alt="Confusion Matrix" style="max-width: 100%;"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>การกระจายจำนวนตัวอย่างแต่ละคลาส (Train / Test)</sub></td>
-    <td align="center"><sub>Confusion Matrix (จำนวนจริงและสัดส่วน)</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><img src="figures/4_decision_tree_structure.png" alt="Decision Tree Structure" style="max-width: 100%;"></td>
-    <td align="center" width="50%"><img src="figures/5_feature_importance.png" alt="Feature Importance" style="max-width: 100%;"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>โครงสร้างต้นไม้ตัดสินใจ 2 ชั้นแรก (Top 2 Levels)</sub></td>
-    <td align="center"><sub>ความสำคัญของจุดเวลาเทียบกับคลื่นหัวใจเฉลี่ย</sub></td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2"><img src="figures/6_per_class_metrics.png" alt="Per-Class Metrics" style="max-width: 70%;"></td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2"><sub>เปรียบเทียบ Precision, Recall และ F1-score แยกตามคลาส</sub></td>
-  </tr>
-</table>
+**Confusion Matrix** (จำนวนจริงและสัดส่วน)
 
----
-
-## Tech Stack
-
-<p>
-  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white" alt="NumPy">
-  <img src="https://img.shields.io/badge/pandas-150458?style=for-the-badge&logo=pandas&logoColor=white" alt="pandas">
-  <img src="https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white" alt="scikit-learn">
-  <img src="https://img.shields.io/badge/Matplotlib-11557C?style=for-the-badge" alt="Matplotlib">
-  <img src="https://img.shields.io/badge/Seaborn-4C72B0?style=for-the-badge" alt="Seaborn">
+<p align="center">
+  <img src="figures/3_confusion_matrix.png" alt="Confusion Matrix" width="90%">
 </p>
 
-## วิธีติดตั้งและรัน (Windows)
+**การกระจายจำนวนตัวอย่างแต่ละคลาส** (Train / Test)
 
-1. ติดตั้งไลบรารี:
-```powershell
-python -m pip install -r requirements.txt
-```
+<p align="center">
+  <img src="figures/1_class_distribution.png" alt="Class Distribution" width="80%">
+</p>
 
-2. ดาวน์โหลดชุดข้อมูลจาก [Kaggle](https://www.kaggle.com/datasets/shayanfazeli/heartbeat) และนำไฟล์ `mitbih_train.csv` และ `mitbih_test.csv` ไปวางไว้ที่ `ML-03-Classification\heartbeat-dataset\`
+<details>
+<summary><b>โครงสร้างต้นไม้ตัดสินใจ 2 ชั้นแรก</b></summary>
+<br>
+<p align="center">
+  <img src="figures/4_decision_tree_structure.png" alt="Decision Tree Structure" width="100%">
+</p>
+</details>
 
-3. รันโปรแกรม:
-```powershell
-# ค่าเริ่มต้น: ชุดข้อมูล MIT-BIH พร้อมจูน max_depth อัตโนมัติ
-python train_run.py
-
-# ชุดข้อมูล PTB (2 คลาส: Normal / Abnormal)
-python train_run.py --dataset ptb
-```
+<details>
+<summary><b>ความสำคัญของจุดเวลาเทียบกับคลื่นหัวใจเฉลี่ย</b></summary>
+<br>
+<p align="center">
+  <img src="figures/5_feature_importance.png" alt="Feature Importance" width="100%">
+</p>
+</details>
 
 ---
+
+<a id="summary"></a>
 
 ## สรุปผลการทดลอง
 
-- **ประสิทธิภาพ:** Decision Tree ที่ `max_depth=None` และ `class_weight="balanced"` ได้ค่า **Accuracy = 95.45%**, **Weighted F1 = 0.9544** และ **Macro F1 = 0.8056** โดยไม่จำเป็นต้องปรับมาตราส่วนข้อมูล (Feature Scaling)
-- **ข้อจำกัด:** ค่า Train Accuracy เท่ากับ **1.0000** บ่งชี้ถึงภาวะ Overfitting เมื่อไม่จำกัดความลึกของต้นไม้ และความแม่นยำในคลาสส่วนน้อยยังต่ำกว่าคลาสปกติ
-- **แนวทางพัฒนาต่อ:** จำกัดความลึกที่ประมาณ `25–30` หรือเปลี่ยนไปใช้โมเดลแบบ Ensemble เช่น **Random Forest** และ **XGBoost** เพื่อลด Overfitting และเพิ่มความแม่นยำในคลาสส่วนน้อย
+**ประสิทธิภาพ**
+- Decision Tree ที่ `max_depth=None` และ `class_weight="balanced"` ได้ Accuracy 95.45% และ Macro F1 0.8056
+- ไม่จำเป็นต้องปรับมาตราส่วนข้อมูล (Feature Scaling)
+
+**ข้อจำกัด**
+- Train Accuracy เท่ากับ 1.0000 ขณะที่ Test Accuracy เท่ากับ 0.9545 บ่งชี้ถึง Overfitting
+- ความแม่นยำในคลาสส่วนน้อยยังต่ำกว่าคลาสปกติ
+- ค่า `max_depth` เปรียบเทียบจากคะแนนบน Test set ผลที่รายงานจึงอาจสูงกว่าประสิทธิภาพกับข้อมูลใหม่
+
+**แนวทางพัฒนาต่อ**
+- เลือกค่าพารามิเตอร์ด้วย Validation set หรือ Cross-validation
+- ลด Overfitting ด้วยการปรับ `min_samples_leaf` หรือ `ccp_alpha`
+- ทดลองโมเดลแบบ Ensemble เช่น Random Forest และ XGBoost
+
+---
+
+<a id="structure"></a>
+
+## โครงสร้างโปรเจกต์
+
+```text
+ML-03-Classification/
+├── figures/                 # กราฟผลลัพธ์
+├── heartbeat-dataset/       # โฟลเดอร์สำหรับวางไฟล์ข้อมูล
+│   └── README.md
+├── results/                 # ผลลัพธ์ตัวเลขและรูปตาราง
+├── load_data.py             # โหลดข้อมูล MIT-BIH (รองรับ PTB)
+├── preprocess.py            # ลบค่า NaN / Inf และตัวเลือก Scaling
+├── decision_tree_model.py   # สร้างและจูนค่า max_depth
+├── evaluation.py            # คำนวณ Metrics และ Confusion Matrix
+├── plot_result.py           # สร้างกราฟและรูปตาราง PNG
+├── train_run.py             # ไฟล์หลักสำหรับรันการทดลอง
+├── requirements.txt         # รายการไลบรารี
+└── README.md
+```
+
+---
+
+<a id="refs"></a>
 
 ## แหล่งอ้างอิง
 
