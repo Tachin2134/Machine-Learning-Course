@@ -24,7 +24,8 @@
 | รายการ | รายละเอียด |
 | :--- | :--- |
 | **ชุดข้อมูล** | [ECG Heartbeat Categorization Dataset (Kaggle)](https://www.kaggle.com/datasets/shayanfazeli/heartbeat) |
-| **ไฟล์ที่ต้องใช้** | `mitbih_train.csv` และ `mitbih_test.csv` |
+| **ไฟล์สำหรับ MIT-BIH** | `mitbih_train.csv` และ `mitbih_test.csv` |
+| **ไฟล์สำหรับ PTB (เสริม)** | `ptbdb_normal.csv` และ `ptbdb_abnormal.csv` |
 | **ตำแหน่งวางไฟล์** | `ML-03-Classification/heartbeat-dataset/` |
 
 ---
@@ -47,7 +48,7 @@ python -m pip install -r requirements.txt
 # ค่าเริ่มต้น: MIT-BIH พร้อมจูน max_depth อัตโนมัติ
 python train_run.py
 
-# ตัวเลือกเสริม: PTB (2 คลาส: Normal / Abnormal)
+# ตัวเลือกเสริม: PTB (2 คลาส: Normal / Abnormal) ผลจะเขียนทับไฟล์ใน figures/ และ results/
 python train_run.py --dataset ptb
 ```
 
@@ -144,7 +145,7 @@ python train_run.py --dataset ptb
 **ข้อจำกัด**
 - Train Accuracy เท่ากับ 1.0000 ขณะที่ Test Accuracy เท่ากับ 0.9545 บ่งชี้ถึง Overfitting
 - ความแม่นยำในคลาสส่วนน้อยยังต่ำกว่าคลาสปกติ
-- ค่า `max_depth` เปรียบเทียบจากคะแนนบน Test set ผลที่รายงานจึงอาจสูงกว่าประสิทธิภาพกับข้อมูลใหม่
+- ค่า `max_depth` ถูกเลือกจาก Macro F1 บน Test set ผลที่รายงานจึงอาจสูงกว่าประสิทธิภาพกับข้อมูลใหม่
 
 **แนวทางพัฒนาต่อ**
 - เลือกค่าพารามิเตอร์ด้วย Validation set หรือ Cross-validation
