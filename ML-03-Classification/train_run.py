@@ -24,7 +24,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dataset", type=str, default="mitbih", choices=["mitbih", "ptb"])
     parser.add_argument("--data-dir", type=str, default="heartbeat-dataset")
     parser.add_argument("--criterion", type=str, default="gini", choices=["gini", "entropy", "log_loss"])
-    parser.add_argument("--max-depth", type=int, default=15)
+    parser.add_argument("--max-depth", type=int, default=None)
     parser.add_argument("--class-weight", type=str, default="balanced", choices=["balanced", "none"])
     parser.add_argument("--use-scaling", action="store_true", help="Optional StandardScaler")
     parser.add_argument("--no-tune", action="store_true", help="Skip max_depth tuning")
